@@ -218,7 +218,8 @@ main section[tabindex]:focus-visible{outline:none}
 .pixel-companion .companion-bubble{border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:4px 4px 0 var(--object-color,var(--blue));padding:12px 14px;font:500 12px/1.6 'Space Grotesk';border-radius:0}
 .pixel-interaction-hint{position:absolute;top:calc(100% + 9px);left:50%;translate:-50% 0;white-space:nowrap;font:600 10px 'Space Grotesk';letter-spacing:.2px;color:var(--mute);padding:4px 7px;background:var(--panel);border:1px dashed var(--line);pointer-events:none;animation:interaction-nudge 3s ease-in-out 3}
 .pixel-companion:hover .pixel-interaction-hint,.pixel-companion:focus-within .pixel-interaction-hint{color:var(--object-color);border-color:var(--object-color)}
-.pixel-companion.has-interacted .pixel-interaction-hint{opacity:.6;animation:none}
+.pixel-companion.has-interacted .pixel-interaction-hint{opacity:0;animation:none}
+.pixel-companion.has-interacted:hover .pixel-interaction-hint,.pixel-companion.has-interacted:focus-within .pixel-interaction-hint{opacity:.75}
 .pixel-companion.is-dragging .pixel-interaction-hint,.companion-byte.is-speaking .pixel-interaction-hint{visibility:hidden}
 .companion-byte .pixel-interaction-hint{top:auto;bottom:calc(100% + 8px)}
 @keyframes interaction-nudge{0%,75%,100%{transform:translateY(0)}85%{transform:translateY(-3px)}}

@@ -22,7 +22,7 @@
       bit.style.cssText='left:'+x+'px;top:'+y+'px;background:'+palettes[i%4];
       document.body.append(bit);
       const angle=i/count*Math.PI*2, distance=trail?18:55+Math.random()*35;
-      const effect=bit.animate([{transform:'translate(0,0)',opacity:.85},{transform:'translate('+Math.cos(angle)*distance+'px,'+Math.sin(angle)*distance+'px) scale(.2)',opacity:0}],{duration:trail?300:650,easing:'ease-out'});
+      const effect=bit.animate([{transform:'translate(0,0)',opacity:.85},{transform:'translate('+Math.cos(angle)*distance+'px,'+Math.sin(angle)*distance+'px) scale(.2)',opacity:0}],{duration:trail?280:520,easing:'steps(5,end)'});
       effect.finished.then(()=>bit.remove(),()=>bit.remove());
     }
   }
@@ -50,12 +50,33 @@
     });
   }
   function queueVoice(kind){if(voiceReady)robotVoice(kind);else if(!voiceQueue.includes(kind))voiceQueue.push(kind);}
+  function playPixelSfx(kind='blip'){
+    const sound=document.querySelector('#bgAudio');
+    if(noMotion()||!voiceReady||document.hidden||!voiceContext||voiceContext.state!=='running'||sound?.muted)return;
+    const map={
+      blip:{notes:[520,680],pace:.045,type:'square',vol:.06},
+      unlock:{notes:[440,554,659,880],pace:.05,type:'square',vol:.07},
+      switch:{notes:[360,540],pace:.05,type:'triangle',vol:.07},
+      close:{notes:[480,320],pace:.045,type:'triangle',vol:.05}
+    }[kind];
+    if(!map)return;
+    const baseVol=Math.min(map.vol,Math.max(.025,(sound?.volume??.35)*.16));
+    map.notes.forEach((freq,idx)=>{
+      const osc=voiceContext.createOscillator(),gain=voiceContext.createGain();
+      const start=voiceContext.currentTime+idx*map.pace,dur=map.pace*.85;
+      osc.type=map.type;osc.frequency.setValueAtTime(freq,start);
+      gain.gain.setValueAtTime(baseVol,start);gain.gain.exponentialRampToValueAtTime(.0001,start+dur);
+      osc.connect(gain);gain.connect(voiceContext.destination);osc.start(start);osc.stop(start+dur+.01);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    });
+  }
+  window.playPixelSfx=playPixelSfx;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice();});
   document.querySelector('#bgAudio').addEventListener('volumechange',()=>{if(document.querySelector('#bgAudio').muted)stopVoice();});
   const specs=[
     {kind:'byte',host:'.hero',color:palettes[0],hint:'Klik untuk menyapa · bisa digeser',words:['oh halo. nyari anak data? coba kenalan dulu.','sistem informasi. tertarik data sama AI. iya, masih belajar juga.','orangnya suka ngulik data. udah, biar proyeknya yang cerita.','boleh cek profil dulu. santai, ga ditanya balik kok.','kalau cocok, kabarin lewat kontak ya. masa pixel terus yang diajak ngobrol :(']},
     {kind:'data',host:'#projects',color:palettes[2],hint:'Klik untuk menyusun pixel · bisa digeser',words:['nah, ini proyeknya. klik aja, ada detailnya.','analisis data, ML, sama visualisasi. mau lihat yang mana dulu?','cek tujuan sama tools-nya juga ya. jangan salfok animasinya doang.','bentar. grafik bagus belum tentu jawab pertanyaannya.','udah sampai sini, masa cuma lewat :( buka satu dulu lah.']},
-    {kind:'spark',host:'#achievements',color:palettes[1],hint:'Klik untuk percikan ide · bisa digeser',words:['ini hasil belajarnya. boleh dicek satu-satu.','ada IBM SkillsBuild sama Google Arcade. klik biar kebaca.','sertifikatnya serius. yang muter-muter ini emang gabut.','belum tamat belajarnya. emang ada tamatnya?','udah lihat proyek sama sertifikat? nah, tinggal kenalan.']}
+    {kind:'spark',host:'#achievements',color:palettes[1],hint:'Klik untuk percikan ide · bisa digeser',words:['ini hasil belajarnya. boleh dicek satu-satu.','ada sertifikat bootcamp, GDG Bogor, sama Google Cloud. klik biar kebaca.','sertifikatnya serius. yang muter-muter ini emang gabut.','belum tamat belajarnya. emang ada tamatnya?','udah lihat proyek sama sertifikat? nah, tinggal kenalan.']}
   ];
   specs.forEach((spec,index)=>{
     const host=document.querySelector(spec.host);
@@ -324,7 +345,9 @@
   motionButton.addEventListener('click',syncMusic);
   // Three custom scene changes: diagonal pixels, checkerboard, and horizontal shutters.
   const curtain=document.createElement('div');
+  const popoverOk=typeof HTMLElement.prototype.showPopover==='function';
   curtain.className='pixel-transition';curtain.setAttribute('aria-hidden','true');
+  if(popoverOk)curtain.setAttribute('popover','manual');
   const cells=Array.from({length:160},(_,index)=>{
     const cell=document.createElement('i');cell.style.background=index%17===0?'#3478ee':index%7===0?'#253842':'#152126';curtain.append(cell);return cell;
   });
@@ -336,14 +359,20 @@
     transitioning=true;
     const type=variants[target.id]||'diagonal';
     const go=()=>{
-      const offset=document.querySelector('.nav').getBoundingClientRect().height+20;
-      const top=target.getBoundingClientRect().top+scrollY-offset;
-      window.scrollTo({top:Math.max(0,top),behavior:'instant'});
+      if(target.id==='home'){
+        window.scrollTo({top:0,behavior:'instant'});
+      }else{
+        const offset=document.querySelector('.nav').getBoundingClientRect().height+18;
+        const top=target.getBoundingClientRect().top+scrollY-offset;
+        window.scrollTo({top:Math.max(0,top),behavior:'instant'});
+      }
       if(location.hash!==hash) history.pushState(null,'',hash);
       target.tabIndex=-1;target.focus({preventScroll:true});
     };
     if(noMotion()){go();transitioning=false;return;}
+    playPixelSfx('switch');
     curtain.className='pixel-transition is-active '+type;
+    if(popoverOk)try{curtain.showPopover();}catch{}
     const delay=index=>{
       const col=index%16,row=Math.floor(index/16),radius=Math.abs(col-7.5)+Math.abs(row-4.5);
       if(type==='portal')return radius*17;
@@ -363,9 +392,11 @@
       await Promise.all(reveals.map(animation=>animation.finished));
     } finally {
       animations.forEach(animation=>animation.cancel());
+      if(popoverOk)try{curtain.hidePopover();}catch{}
       curtain.className='pixel-transition';transitioning=false;
     }
   }
+  window.navigateToSection=navigate;
   document.addEventListener('click',event=>{
     const link=event.target.closest('a[href^="#"]');
     if(!link||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
